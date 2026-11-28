@@ -14,5 +14,5 @@ public:
 private:
   Epoll epoll;
   SignalHandler signal_handler;
-  TcpServer server;
+  TcpServer tcp_server;
 };
