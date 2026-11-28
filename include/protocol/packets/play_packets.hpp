@@ -30,3 +30,49 @@ struct JoinGame {
     writer.write_bool(reduced_debug_info);
   }
 };
+
+struct PlayerAbilities {
+  static constexpr int ID = 0x2c;
+
+  uint8_t flags{0};
+  float flying_speed{0.05f};
+  float view_modifier{0.1f};
+
+  void write(ByteWriter& writer) const {
+    writer.write_byte(flags);
+    writer.write_float(flying_speed);
+    writer.write_float(view_modifier);
+  }
+};
+
+struct PlayerPositionAndLook {
+  static constexpr int ID = 0x2f;
+
+  double x{0};
+  double y{0};
+  double z{0};
+  float yaw{0};
+  float pitch{0};
+  uint8_t flags{0};
+  int teleport_id;
+
+  void write(ByteWriter& writer) const {
+    writer.write_double(x);
+    writer.write_double(y);
+    writer.write_double(z);
+    writer.write_float(yaw);
+    writer.write_float(pitch);
+    writer.write_byte(flags);
+    writer.write_varint(teleport_id);
+  }
+};
+
+struct ClientKeepAlive {};
+
+struct ServerKeepAlive {
+  static constexpr int ID = 0x1f;
+
+  int64_t keep_alive_id;
+
+  void write(ByteWriter& writer) const { writer.write_long(keep_alive_id); }
+};

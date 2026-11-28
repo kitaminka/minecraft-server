@@ -9,13 +9,13 @@
 
 #include "log/logger.hpp"
 #include "protocol/byte_reader.hpp"
-#include "protocol/minecraft_client.hpp"
+#include "protocol/client_session.hpp"
 #include "protocol/packets/handshaking_packets.hpp"
 #include "protocol/packets/login_packets.hpp"
 #include "protocol/packets/play_packets.hpp"
 #include "protocol/packets/status_packets.hpp"
 
-int MinecraftClient::handle_packets(std::span<const uint8_t> buffer) {
+int ClientSession::handle_packets(std::span<const uint8_t> buffer) {
   ByteReader reader(buffer);
   int bytes_consumed = 0;
 
@@ -70,7 +70,7 @@ int MinecraftClient::handle_packets(std::span<const uint8_t> buffer) {
   return bytes_consumed;
 }
 
-void MinecraftClient::handle_packet_data(int packet_id, ByteReader& reader) {
+void ClientSession::handle_packet_data(int packet_id, ByteReader& reader) {
   switch (state) {
   case State::Handshaking:
     handshaking_handler(packet_id, reader);
@@ -87,7 +87,7 @@ void MinecraftClient::handle_packet_data(int packet_id, ByteReader& reader) {
   }
 }
 
-void MinecraftClient::handshaking_handler(int packet_id, ByteReader& reader) {
+void ClientSession::handshaking_handler(int packet_id, ByteReader& reader) {
   switch (packet_id) {
   case 0x00:
     handle_intention(reader);
@@ -95,7 +95,7 @@ void MinecraftClient::handshaking_handler(int packet_id, ByteReader& reader) {
   }
 }
 
-void MinecraftClient::status_handler(int packet_id, ByteReader& reader) {
+void ClientSession::status_handler(int packet_id, ByteReader& reader) {
   switch (packet_id) {
   case 0x00:
     handle_status_request();
@@ -106,7 +106,7 @@ void MinecraftClient::status_handler(int packet_id, ByteReader& reader) {
   }
 }
 
-void MinecraftClient::login_handler(int packet_id, ByteReader& reader) {
+void ClientSession::login_handler(int packet_id, ByteReader& reader) {
   switch (packet_id) {
   case 0x00:
     handle_login_start(reader);
@@ -114,14 +114,14 @@ void MinecraftClient::login_handler(int packet_id, ByteReader& reader) {
   }
 }
 
-void MinecraftClient::play_handler(int packet_id, ByteReader& reader) {
+void ClientSession::play_handler(int packet_id, ByteReader& reader) {
   switch (packet_id) {
   case 0x00:
     break;
   }
 }
 
-void MinecraftClient::handle_intention(ByteReader& reader) {
+void ClientSession::handle_intention(ByteReader& reader) {
   Intention packet = Intention::read(reader);
   logger::debug("Protocol version: {} Server address: {} Port: {}", packet.protocol_version, packet.server_address, packet.server_port);
 
@@ -137,7 +137,7 @@ void MinecraftClient::handle_intention(ByteReader& reader) {
   }
 }
 
-void MinecraftClient::handle_status_request() {
+void ClientSession::handle_status_request() {
   const std::string status =
       "{ \"version\": { \"name\": \"1.12.2\", \"protocol\": 340 }, \"players\": { \"max\": 20, \"online\": 1, \"sample\": [ { \"name\": "
       "\"Player\", \"id\": \"4566e69f-c907-48ee-8d71-d7ba5aa00d20\" } ] }, \"description\": { \"text\": \"Hello, world!\" }, \"favicon\": "
@@ -148,7 +148,7 @@ void MinecraftClient::handle_status_request() {
   send_packet(response_packet);
 }
 
-void MinecraftClient::handle_ping_request(ByteReader& reader) {
+void ClientSession::handle_ping_request(ByteReader& reader) {
   PingRequest packet = PingRequest::read(reader);
 
   PingResponse response_packet = {.timestamp = packet.timestamp};
@@ -157,7 +157,7 @@ void MinecraftClient::handle_ping_request(ByteReader& reader) {
   disconnect_after_writing = true;
 }
 
-void MinecraftClient::handle_login_start(ByteReader& reader) {
+void ClientSession::handle_login_start(ByteReader& reader) {
   LoginStart packet = LoginStart::read(reader);
 
   std::string uuid = username_to_uuid(packet.username);
@@ -167,20 +167,26 @@ void MinecraftClient::handle_login_start(ByteReader& reader) {
   state = State::Play;
 
   LoginSuccess response_packet = {.uuid = uuid, .username = packet.username};
-
   send_packet(response_packet);
 
   JoinGame join_packet;
-
   send_packet(join_packet);
+
+  PlayerAbilities abilities_packet;
+  send_packet(abilities_packet);
+
+  PlayerPositionAndLook pos_packet;
+  pos_packet.teleport_id = 1;
+  pos_packet.y = 80;
+  send_packet(pos_packet);
 }
 
-std::span<const uint8_t> MinecraftClient::get_outgoing() { return outgoing; }
+std::span<const uint8_t> ClientSession::get_outgoing() { return outgoing; }
 
-void MinecraftClient::clear_outgoing() { outgoing.clear(); }
+void ClientSession::clear_outgoing() { outgoing.clear(); }
 
 // https://minecraft.wiki/w/UUID#Player_UUID
-std::string MinecraftClient::username_to_uuid(std::string_view username) {
+std::string ClientSession::username_to_uuid(std::string_view username) {
   std::string str = std::format("OfflinePlayer:{}", username);
 
   unsigned char hash[MD5_DIGEST_LENGTH];

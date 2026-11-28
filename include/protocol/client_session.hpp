@@ -8,7 +8,7 @@
 
 enum class State { Handshaking, Status, Login, Play };
 
-class MinecraftClient {
+class ClientSession {
 public:
   int handle_packets(std::span<const uint8_t> buffer);
 
@@ -43,13 +43,11 @@ private:
   template <typename ClientBoundPacket> void send_packet(const ClientBoundPacket& packet) {
     std::vector<uint8_t> payload;
     ByteWriter payload_writer(payload);
+    payload_writer.write_varint(packet.ID);
     packet.write(payload_writer);
 
-    int id_size = ByteWriter::get_varint_size(packet.ID);
-
     ByteWriter writer(outgoing);
-    writer.write_varint(payload.size() + id_size);
-    writer.write_varint(packet.ID);
+    writer.write_varint(payload.size());
     outgoing.insert(outgoing.end(), payload.begin(), payload.end());
   }
 };

@@ -6,7 +6,7 @@
 #include "io/epoll.hpp"
 #include "io/unique_fd.hpp"
 #include "network/connection_manager.hpp"
-#include "protocol/minecraft_client.hpp"
+#include "protocol/client_session.hpp"
 
 class TcpConnection : public IEpollHandler {
 public:
@@ -25,7 +25,7 @@ private:
   static constexpr int WRITE_CLEAR_THRESHOLD = 4096;
 
   IConnectionManager& manager;
-  MinecraftClient client;
+  ClientSession client;
 
   bool read_incoming();
 

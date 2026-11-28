@@ -30,5 +30,5 @@ target_sources(minecraft_server
     src/io/signal_handler.cpp
     src/protocol/byte_reader.cpp
     src/protocol/byte_writer.cpp
-    src/protocol/minecraft_client.cpp
+    src/protocol/client_session.cpp
 )
