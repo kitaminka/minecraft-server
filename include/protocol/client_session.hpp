@@ -2,28 +2,25 @@
 
 #include "protocol/byte_reader.hpp"
 #include "protocol/byte_writer.hpp"
+
 #include <cstdint>
 #include <span>
 #include <vector>
 
 enum class State { Handshaking, Status, Login, Play };
 
+class TcpConnection;
+
 class ClientSession {
 public:
-  int handle_packets(std::span<const uint8_t> buffer);
-
-  std::span<const uint8_t> get_outgoing();
-
-  void clear_outgoing();
-
-  bool disconnect_after_writing{false};
+  ClientSession(TcpConnection& connection);
+  int on_data(std::span<const uint8_t> buffer);
 
 private:
   State state{State::Handshaking};
 
-  std::vector<uint8_t> outgoing;
+  TcpConnection& connection;
 
-  int handle_packet(ByteReader& reader);
   void handle_packet_data(int packet_id, ByteReader& reader);
 
   void handshaking_handler(int packet_id, ByteReader& reader);
@@ -40,14 +37,18 @@ private:
 
   std::string username_to_uuid(std::string_view username);
 
+  void send_raw(std::span<uint8_t> outgoing);
+
   template <typename ClientBoundPacket> void send_packet(const ClientBoundPacket& packet) {
     std::vector<uint8_t> payload;
     ByteWriter payload_writer(payload);
     payload_writer.write_varint(packet.ID);
     packet.write(payload_writer);
 
+    std::vector<uint8_t> outgoing;
     ByteWriter writer(outgoing);
     writer.write_varint(payload.size());
     outgoing.insert(outgoing.end(), payload.begin(), payload.end());
+    send_raw(outgoing);
   }
 };

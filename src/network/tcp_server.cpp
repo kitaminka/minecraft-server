@@ -61,7 +61,7 @@ void TcpServer::accept_connections() {
     if (conn_fd < 0) {
       accepting = false;
     } else {
-      connections[conn_fd] = std::make_unique<TcpConnection>(conn_fd, conn_addr, *this);
+      connections[conn_fd] = std::make_unique<TcpConnection>(conn_fd, conn_addr, epoll, *this);
 
       // TODO: add error handling
       TcpConnection* conn = connections[conn_fd].get();
@@ -73,10 +73,6 @@ void TcpServer::accept_connections() {
 }
 
 void TcpServer::disconnect(int fd) { pending_disconnect.insert(fd); }
-
-void TcpServer::enable_writing_flag(int fd) { epoll.enable_writing_flag(fd, connections[fd].get()); }
-
-void TcpServer::disable_writing_flag(int fd) { epoll.disable_writing_flag(fd, connections[fd].get()); }
 
 void TcpServer::on_read() { accept_connections(); }
 

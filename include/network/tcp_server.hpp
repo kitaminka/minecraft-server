@@ -3,24 +3,21 @@
 #include <netinet/in.h>
 #include <unordered_map>
 #include <unordered_set>
-#include <vector>
 
 #include "io/epoll.hpp"
 #include "io/unique_fd.hpp"
 #include "network/tcp_connection.hpp"
 
-class TcpServer : public IEpollHandler, public IConnectionManager {
+class TcpServer : public IEpollHandler {
 public:
-  explicit TcpServer(Epoll& epoll, int port);
+  TcpServer(Epoll& epoll, int port);
   ~TcpServer();
 
   void start();
   void stop();
 
   void on_read() override;
-  void disconnect(int fd) override;
-  void enable_writing_flag(int fd) override;
-  void disable_writing_flag(int fd) override;
+  void disconnect(int fd);
 
 private:
   static constexpr int LISTEN_QUEUE_SIZE = 128;

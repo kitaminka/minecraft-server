@@ -7,9 +7,11 @@
 #include "io/unique_fd.hpp"
 #include "log/logger.hpp"
 #include "network/tcp_connection.hpp"
+#include "network/tcp_server.hpp"
+#include "protocol/client_session.hpp"
 
-TcpConnection::TcpConnection(int fd, sockaddr_in address, IConnectionManager& manager)
-    : ufd(UniqueFd(fd)), address(address), manager(manager) {}
+TcpConnection::TcpConnection(int fd, sockaddr_in address, Epoll& epoll, TcpServer& server)
+    : ufd(UniqueFd(fd)), address(address), epoll(epoll), server(server), session(*this) {}
 
 // Returns whether client is disconnected or not
 bool TcpConnection::read_incoming() {
@@ -36,12 +38,15 @@ bool TcpConnection::read_incoming() {
 }
 
 void TcpConnection::on_read() {
+  if (close_state != CloseState::Open)
+    return;
+
   if (read_incoming()) {
-    disconnect();
+    close_now();
     return;
   }
 
-  int consumed_bytes = client.handle_packets(std::span(read_buffer).subspan(read_cursor));
+  int consumed_bytes = session.on_data(std::span(read_buffer).subspan(read_cursor));
   read_cursor += consumed_bytes;
   logger::debug("Consumed {} bytes from read buffer, cursor position: {}", consumed_bytes, read_cursor);
 
@@ -50,18 +55,19 @@ void TcpConnection::on_read() {
     read_cursor = 0;
     logger::debug("Cleared read buffer");
   }
-
-  send_outgoing();
 }
 
 void TcpConnection::on_write() {
+  if (close_state == CloseState::Closed)
+    return;
+
   ssize_t bytes_written = write_bytes(std::span(write_buffer).subspan(write_cursor));
 
   if (bytes_written == -1) {
     if (errno == EAGAIN) {
       return;
     }
-    disconnect();
+    close_now();
     return;
   }
 
@@ -75,49 +81,55 @@ void TcpConnection::on_write() {
 
   if (write_buffer.empty() || write_buffer.size() == size_t(write_cursor)) {
     write_buffer.clear();
-    manager.disable_writing_flag(ufd.get_fd());
-    if (client.disconnect_after_writing) {
-      disconnect();
+    epoll.disable_writing_flag(ufd.get_fd(), this);
+    if (close_state == CloseState::AfterWriting) {
+      close_now();
     }
     return;
   }
 }
 
-void TcpConnection::send_outgoing() {
-  if (client.get_outgoing().empty()) {
-    if (write_buffer.empty() && client.disconnect_after_writing) {
-      disconnect();
-    }
+void TcpConnection::send(std::span<const uint8_t> buffer) {
+  if (buffer.empty() || close_state != CloseState::Open) {
     return;
   }
 
   ssize_t sent = 0;
 
   if (write_buffer.empty()) {
-    sent = write_bytes(client.get_outgoing());
+    sent = write_bytes(buffer);
   }
 
   if (sent == -1) {
     if (errno == EAGAIN) {
       sent = 0;
     } else {
-      manager.disconnect(ufd.get_fd());
+      close_now();
       return;
     }
   }
 
-  if (sent < ssize_t(client.get_outgoing().size())) {
-    write_buffer.insert(write_buffer.end(), client.get_outgoing().begin() + sent, client.get_outgoing().end());
-    manager.enable_writing_flag(ufd.get_fd());
-  }
-
-  client.clear_outgoing();
-
-  if (write_buffer.empty() && client.disconnect_after_writing) {
-    disconnect();
+  if (sent < ssize_t(buffer.size())) {
+    write_buffer.insert(write_buffer.end(), buffer.begin() + sent, buffer.end());
+    epoll.enable_writing_flag(ufd.get_fd(), this);
   }
 }
 
 ssize_t TcpConnection::write_bytes(std::span<const uint8_t> buffer) { return write(ufd.get_fd(), buffer.data(), buffer.size()); }
 
-void TcpConnection::disconnect() { manager.disconnect(ufd.get_fd()); }
+void TcpConnection::close_now() {
+  if (close_state == CloseState::Closed)
+    return;
+  server.disconnect(ufd.get_fd());
+  close_state = CloseState::Closed;
+}
+
+void TcpConnection::close(bool after_writing) {
+  if (close_state == CloseState::Closed)
+    return;
+  if (write_buffer.empty() || !after_writing) {
+    close_now();
+  } else {
+    close_state = CloseState::AfterWriting;
+  }
+}

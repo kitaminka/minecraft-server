@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "log/logger.hpp"
+#include "network/tcp_connection.hpp"
 #include "protocol/byte_reader.hpp"
 #include "protocol/client_session.hpp"
 #include "protocol/packets/handshaking_packets.hpp"
@@ -15,7 +16,9 @@
 #include "protocol/packets/play_packets.hpp"
 #include "protocol/packets/status_packets.hpp"
 
-int ClientSession::handle_packets(std::span<const uint8_t> buffer) {
+ClientSession::ClientSession(TcpConnection& connection) : connection(connection) {}
+
+int ClientSession::on_data(std::span<const uint8_t> buffer) {
   ByteReader reader(buffer);
   int bytes_consumed = 0;
 
@@ -39,7 +42,7 @@ int ClientSession::handle_packets(std::span<const uint8_t> buffer) {
       packet_id = reader.read_varint();
     } catch (const std::exception& e) {
       logger::error("Failed to read packet ID: {}", e.what());
-      disconnect_after_writing = true;
+      connection.close();
       break;
     }
     logger::debug("Got packet with ID: {}", packet_id);
@@ -47,7 +50,7 @@ int ClientSession::handle_packets(std::span<const uint8_t> buffer) {
 
     if (id_length > packet_length) {
       logger::error("Received packet length smaller than packet ID");
-      disconnect_after_writing = true;
+      connection.close();
       break;
     }
 
@@ -59,7 +62,7 @@ int ClientSession::handle_packets(std::span<const uint8_t> buffer) {
       handle_packet_data(packet_id, data_reader);
     } catch (const std::exception& e) {
       logger::error("Failed to handle packet: {} {}", packet_id, e.what());
-      disconnect_after_writing = true;
+      connection.close();
       break;
     }
 
@@ -154,7 +157,7 @@ void ClientSession::handle_ping_request(ByteReader& reader) {
   PingResponse response_packet = {.timestamp = packet.timestamp};
 
   send_packet(response_packet);
-  disconnect_after_writing = true;
+  connection.close(true);
 }
 
 void ClientSession::handle_login_start(ByteReader& reader) {
@@ -181,9 +184,7 @@ void ClientSession::handle_login_start(ByteReader& reader) {
   send_packet(pos_packet);
 }
 
-std::span<const uint8_t> ClientSession::get_outgoing() { return outgoing; }
-
-void ClientSession::clear_outgoing() { outgoing.clear(); }
+void ClientSession::send_raw(std::span<uint8_t> outgoing) { connection.send(outgoing); }
 
 // https://minecraft.wiki/w/UUID#Player_UUID
 std::string ClientSession::username_to_uuid(std::string_view username) {

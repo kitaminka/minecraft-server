@@ -25,10 +25,13 @@ target_sources(minecraft_server
     src/network/tcp_connection.cpp
     src/io/unique_fd.cpp
     src/io/epoll.cpp
+    src/io/timer.cpp
     src/application.cpp
     src/log/logger.cpp
     src/io/signal_handler.cpp
     src/protocol/byte_reader.cpp
     src/protocol/byte_writer.cpp
     src/protocol/client_session.cpp
+    src/game/game_server.cpp
+    src/game/player.cpp
 )
