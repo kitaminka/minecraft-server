@@ -1,11 +1,10 @@
 #pragma once
 #include <cstdint>
-#include <memory>
+#include <functional>
 #include <netinet/in.h>
+#include <span>
 #include <unordered_map>
 #include <unordered_set>
-#include <functional>
-#include <span>
 
 #include "io/epoll.hpp"
 #include "io/unique_fd.hpp"
@@ -42,7 +41,7 @@ private:
 
   TcpServerCallbacks callbacks;
 
-  std::unordered_map<int, std::unique_ptr<TcpConnection>> connections;
+  std::unordered_map<int, TcpConnection> connections;
 
   std::unordered_set<int> pending_disconnect;
 

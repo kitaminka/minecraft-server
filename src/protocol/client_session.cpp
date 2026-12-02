@@ -4,7 +4,6 @@
 #include <openssl/evp.h>
 #include <openssl/md5.h>
 #include <span>
-#include <stdexcept>
 #include <string_view>
 
 #include "log/logger.hpp"

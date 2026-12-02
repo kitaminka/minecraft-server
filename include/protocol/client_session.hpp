@@ -2,14 +2,14 @@
 
 #include "protocol/byte_reader.hpp"
 #include "protocol/byte_writer.hpp"
+#include "network/tcp_connection.hpp"
 
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <vector>
 
 enum class State { Handshaking, Status, Login, Play };
-
-class TcpConnection;
 
 class ClientSession {
 public:

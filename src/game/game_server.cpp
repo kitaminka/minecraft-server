@@ -10,6 +10,6 @@ GameServer::~GameServer() { players.clear(); }
 
 void GameServer::keep_alive_callback() {
   for (auto& player : players) {
-    player.second->keep_alive();
+    player.second.keep_alive();
   }
 }

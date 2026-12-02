@@ -1,5 +1,4 @@
 #include <cerrno>
-#include <memory>
 #include <netinet/in.h>
 #include <sys/epoll.h>
 #include <sys/socket.h>
@@ -69,17 +68,18 @@ void TcpServer::accept_connections() {
     if (conn_fd < 0) {
       accepting = false;
     } else {
-      connections[conn_fd] = std::make_unique<TcpConnection>(conn_fd, conn_addr, epoll, *this);
+      connections.insert({conn_fd, TcpConnection(conn_fd, conn_addr, epoll, *this)});
 
       // TODO: add error handling
-      TcpConnection* conn = connections[conn_fd].get();
-      epoll.add(conn->ufd.get_fd(), conn);
+      auto it = connections.find(conn_fd);
+      TcpConnection& conn = it->second;
+      epoll.add(conn.ufd.get_fd(), &conn);
 
       if (callbacks.on_connect) {
-        callbacks.on_connect(*conn);
+        callbacks.on_connect(conn);
       }
 
-      logger::info("Added connection: {}", conn->ufd.get_fd());
+      logger::info("Added connection: {}", conn.ufd.get_fd());
     }
   }
 }
