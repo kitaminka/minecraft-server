@@ -8,10 +8,9 @@
 #include "log/logger.hpp"
 #include "network/tcp_connection.hpp"
 #include "network/tcp_server.hpp"
-#include "protocol/client_session.hpp"
 
 TcpConnection::TcpConnection(int fd, sockaddr_in address, Epoll& epoll, TcpServer& server)
-    : ufd(UniqueFd(fd)), address(address), epoll(epoll), server(server), session(*this) {}
+    : ufd(UniqueFd(fd)), address(address), epoll(epoll), server(server) {}
 
 // Returns whether client is disconnected or not
 bool TcpConnection::read_incoming() {
@@ -46,7 +45,7 @@ void TcpConnection::on_read() {
     return;
   }
 
-  int consumed_bytes = session.on_data(std::span(read_buffer).subspan(read_cursor));
+  int consumed_bytes = server.handle_data(ufd.get_fd(), std::span(read_buffer).subspan(read_cursor));
   read_cursor += consumed_bytes;
   logger::debug("Consumed {} bytes from read buffer, cursor position: {}", consumed_bytes, read_cursor);
 

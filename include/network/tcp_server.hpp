@@ -1,16 +1,25 @@
 #pragma once
+#include <cstdint>
 #include <memory>
 #include <netinet/in.h>
 #include <unordered_map>
 #include <unordered_set>
+#include <functional>
+#include <span>
 
 #include "io/epoll.hpp"
 #include "io/unique_fd.hpp"
 #include "network/tcp_connection.hpp"
 
+struct TcpServerCallbacks {
+  std::function<void(TcpConnection& connection)> on_connect;
+  std::function<int(int fd, std::span<const uint8_t> data)> on_data;
+  std::function<void(int fd)> on_disconnect;
+};
+
 class TcpServer : public IEpollHandler {
 public:
-  TcpServer(Epoll& epoll, int port);
+  TcpServer(Epoll& epoll, int port, TcpServerCallbacks callbacks);
   ~TcpServer();
 
   void start();
@@ -18,6 +27,8 @@ public:
 
   void on_read() override;
   void disconnect(int fd);
+
+  int handle_data(int fd, std::span<const uint8_t> data);
 
 private:
   static constexpr int LISTEN_QUEUE_SIZE = 128;
@@ -28,6 +39,8 @@ private:
 
   UniqueFd socket_ufd;
   sockaddr_in server_address{};
+
+  TcpServerCallbacks callbacks;
 
   std::unordered_map<int, std::unique_ptr<TcpConnection>> connections;
 

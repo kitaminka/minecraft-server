@@ -10,7 +10,7 @@
 #include "network/tcp_connection.hpp"
 #include "network/tcp_server.hpp"
 
-TcpServer::TcpServer(Epoll& epoll, int port) : port(port), epoll(epoll) {}
+TcpServer::TcpServer(Epoll& epoll, int port, TcpServerCallbacks callbacks) : port(port), epoll(epoll), callbacks(std::move(callbacks)) {}
 
 TcpServer::~TcpServer() { stop(); }
 
@@ -23,10 +23,18 @@ void TcpServer::start() {
 }
 
 void TcpServer::stop() {
+  if (callbacks.on_disconnect) {
+    for (const auto& [fd, conn] : connections) {
+      callbacks.on_disconnect(fd);
+    }
+  }
+  pending_disconnect.clear();
   connections.clear();
   epoll.set_post_process_callback(nullptr);
-  epoll.remove(socket_ufd.get_fd());
-  socket_ufd.reset();
+  if (socket_ufd.is_active()) {
+    epoll.remove(socket_ufd.get_fd());
+    socket_ufd.reset();
+  }
 }
 
 void TcpServer::initialize_socket() {
@@ -67,6 +75,10 @@ void TcpServer::accept_connections() {
       TcpConnection* conn = connections[conn_fd].get();
       epoll.add(conn->ufd.get_fd(), conn);
 
+      if (callbacks.on_connect) {
+        callbacks.on_connect(*conn);
+      }
+
       logger::info("Added connection: {}", conn->ufd.get_fd());
     }
   }
@@ -79,8 +91,18 @@ void TcpServer::on_read() { accept_connections(); }
 void TcpServer::process_disconnected() {
   for (int fd : pending_disconnect) {
     epoll.remove(fd);
+    if (callbacks.on_disconnect) {
+      callbacks.on_disconnect(fd);
+    }
     connections.erase(fd);
     logger::info("Removed connection: {}", fd);
   }
   pending_disconnect.clear();
+}
+
+int TcpServer::handle_data(int fd, std::span<const uint8_t> data) {
+  if (callbacks.on_data) {
+    return callbacks.on_data(fd, data);
+  }
+  return 0;
 }

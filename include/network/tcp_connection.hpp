@@ -7,7 +7,6 @@
 
 #include "io/epoll.hpp"
 #include "io/unique_fd.hpp"
-#include "protocol/client_session.hpp"
 
 enum class CloseState { Open, AfterWriting, Closed };
 
@@ -47,6 +46,4 @@ private:
   std::vector<uint8_t> write_buffer;
 
   CloseState close_state{CloseState::Open};
-
-  ClientSession session;
 };
