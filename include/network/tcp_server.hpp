@@ -10,15 +10,15 @@
 #include "io/unique_fd.hpp"
 #include "network/tcp_connection.hpp"
 
-struct TcpServerCallbacks {
-  std::function<void(TcpConnection& connection)> on_connect;
-  std::function<int(int fd, std::span<const uint8_t> data)> on_data;
-  std::function<void(int fd)> on_disconnect;
-};
-
 class TcpServer : public IEpollHandler {
 public:
-  TcpServer(Epoll& epoll, int port, TcpServerCallbacks callbacks);
+  struct Callbacks {
+    std::function<void(TcpConnection& connection)> on_connect;
+    std::function<int(int fd, std::span<const uint8_t> data)> on_data;
+    std::function<void(int fd)> on_disconnect;
+  };
+
+  TcpServer(Epoll& epoll, int port, Callbacks callbacks);
   ~TcpServer();
 
   void start();
@@ -39,7 +39,7 @@ private:
   UniqueFd socket_ufd;
   sockaddr_in server_address{};
 
-  TcpServerCallbacks callbacks;
+  Callbacks callbacks;
 
   std::unordered_map<int, TcpConnection> connections;
 

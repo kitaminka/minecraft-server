@@ -18,7 +18,7 @@ struct PingRequest {
 struct StatusResponse {
   static constexpr int ID = 0x00;
 
-  std::string json_status;
+  std::string_view json_status;
 
   void write(ByteWriter& writer) const { writer.write_string(json_status); }
 };

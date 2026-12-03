@@ -4,6 +4,7 @@
 #include <openssl/evp.h>
 #include <openssl/md5.h>
 #include <span>
+#include <string>
 #include <string_view>
 
 #include "log/logger.hpp"
@@ -15,7 +16,7 @@
 #include "protocol/packets/play_packets.hpp"
 #include "protocol/packets/status_packets.hpp"
 
-ClientSession::ClientSession(TcpConnection& connection) : connection(connection) {}
+ClientSession::ClientSession(TcpConnection& connection, Callbacks callbacks) : connection(connection), callbacks(std::move(callbacks)) {}
 
 int ClientSession::on_data(std::span<const uint8_t> buffer) {
   ByteReader reader(buffer);
@@ -117,10 +118,7 @@ void ClientSession::login_handler(int packet_id, ByteReader& reader) {
 }
 
 void ClientSession::play_handler(int packet_id, ByteReader& reader) {
-  switch (packet_id) {
-  case 0x00:
-    break;
-  }
+  callbacks.on_play_packet(connection.ufd.get_fd(), packet_id, reader);
 }
 
 void ClientSession::handle_intention(ByteReader& reader) {
@@ -140,10 +138,7 @@ void ClientSession::handle_intention(ByteReader& reader) {
 }
 
 void ClientSession::handle_status_request() {
-  const std::string status =
-      "{ \"version\": { \"name\": \"1.12.2\", \"protocol\": 340 }, \"players\": { \"max\": 20, \"online\": 1, \"sample\": [ { \"name\": "
-      "\"Player\", \"id\": \"4566e69f-c907-48ee-8d71-d7ba5aa00d20\" } ] }, \"description\": { \"text\": \"Hello, world!\" }, \"favicon\": "
-      "\"data:image/png;base64,<data>\", \"enforcesSecureChat\": false }";
+  std::string status = callbacks.on_status_request();
 
   StatusResponse response_packet = {.json_status = status};
 
@@ -171,16 +166,7 @@ void ClientSession::handle_login_start(ByteReader& reader) {
   LoginSuccess response_packet = {.uuid = uuid, .username = packet.username};
   send_packet(response_packet);
 
-  JoinGame join_packet;
-  send_packet(join_packet);
-
-  PlayerAbilities abilities_packet;
-  send_packet(abilities_packet);
-
-  PlayerPositionAndLook pos_packet;
-  pos_packet.teleport_id = 1;
-  pos_packet.y = 80;
-  send_packet(pos_packet);
+  callbacks.on_login(*this, packet.username, uuid);
 }
 
 void ClientSession::send_raw(std::span<uint8_t> outgoing) { connection.send(outgoing); }
@@ -203,4 +189,8 @@ std::string ClientSession::username_to_uuid(std::string_view username) {
                      "{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
                      hash[0], hash[1], hash[2], hash[3], hash[4], hash[5], hash[6], hash[7], hash[8], hash[9], hash[10], hash[11], hash[12],
                      hash[13], hash[14], hash[15]);
+}
+
+int ClientSession::get_fd() {
+  return connection.ufd.get_fd();
 }

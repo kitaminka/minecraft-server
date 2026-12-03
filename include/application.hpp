@@ -20,4 +20,9 @@ private:
   GameServer game_server;
   std::unordered_map<int, ClientSession> sessions;
   TcpServer tcp_server;
+
+  TcpServer::Callbacks create_tcp_server_callbacks();
+  ClientSession::Callbacks create_client_session_callbacks();
+
+  const ClientSession::Callbacks client_session_callbacks{create_client_session_callbacks()};
 };

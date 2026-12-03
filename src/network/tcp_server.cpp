@@ -9,7 +9,7 @@
 #include "network/tcp_connection.hpp"
 #include "network/tcp_server.hpp"
 
-TcpServer::TcpServer(Epoll& epoll, int port, TcpServerCallbacks callbacks) : port(port), epoll(epoll), callbacks(std::move(callbacks)) {}
+TcpServer::TcpServer(Epoll& epoll, int port, Callbacks callbacks) : port(port), epoll(epoll), callbacks(std::move(callbacks)) {}
 
 TcpServer::~TcpServer() { stop(); }
 
