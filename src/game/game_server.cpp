@@ -26,9 +26,8 @@ void GameServer::add_player(ClientSession& session, std::string_view nickname, s
 // Can be called without player created
 void GameServer::remove_player(int fd) {
   auto it = fd_to_entity_id.find(fd);
-  if (it == fd_to_entity_id.end()) {
+  if (it == fd_to_entity_id.end())
     return;
-  }
   players.erase(it->second);
   fd_to_entity_id.erase(fd);
 }
@@ -38,8 +37,12 @@ int32_t GameServer::get_entity_id() {
 }
 
 void GameServer::player_handle_packet(int fd, int packet_id, ByteReader &reader) {
-  int32_t entity_id = fd_to_entity_id.at(fd);
+  auto it_id = fd_to_entity_id.find(fd);
+  if (it_id != fd_to_entity_id.end())
+    return;
 
-  Player& player = players.at(entity_id);
-  player.handle_packet(packet_id, reader);
+  auto it_player = players.find(it_id->second);
+  if (it_player != players.end())
+    return;
+  it_player->second.handle_packet(packet_id, reader);
 }

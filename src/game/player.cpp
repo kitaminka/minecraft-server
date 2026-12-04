@@ -1,8 +1,14 @@
 #include "game/player.hpp"
+#include "log/logger.hpp"
 #include "protocol/client_session.hpp"
 #include "protocol/packets/play_packets.hpp"
 
-void Player::keep_alive() {}
+void Player::keep_alive() {
+  logger::debug("Keep alive for {}", username);
+  ServerKeepAlive keep_alive_packet;
+  keep_alive_packet.keep_alive_id = 33;
+  session.send_packet(keep_alive_packet);
+}
 
 Player::Player(ClientSession& session, int32_t entity_id, std::string_view username, std::string_view uuid) : entity_id(entity_id), username(username), uuid(uuid), session(session) {
   JoinGame join_packet;
