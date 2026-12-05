@@ -15,7 +15,9 @@ public:
 
   void add_player(ClientSession& session, std::string_view nickname, std::string_view uuid);
   void remove_player(int fd);
+
   void player_handle_packet(int fd, int packet_id, ByteReader& reader);
+  std::string get_status_json();
 
 private:
   std::unordered_map<int32_t, Player> players;

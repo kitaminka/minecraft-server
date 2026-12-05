@@ -1,5 +1,4 @@
 #include <csignal>
-#include <iostream>
 #include <string.h>
 #include <sys/signalfd.h>
 #include <unistd.h>

@@ -13,7 +13,6 @@
 #include "protocol/client_session.hpp"
 #include "protocol/packets/handshaking_packets.hpp"
 #include "protocol/packets/login_packets.hpp"
-#include "protocol/packets/play_packets.hpp"
 #include "protocol/packets/status_packets.hpp"
 
 ClientSession::ClientSession(TcpConnection& connection, Callbacks callbacks) : connection(connection), callbacks(std::move(callbacks)) {}

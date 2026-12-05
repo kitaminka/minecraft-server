@@ -46,3 +46,24 @@ void GameServer::player_handle_packet(int fd, int packet_id, ByteReader &reader)
     return;
   it_player->second.handle_packet(packet_id, reader);
 }
+
+std::string GameServer::get_status_json() {
+  const std::string status = R"json({
+    "version": {
+      "name": "1.12.2",
+      "protocol": 340
+    },
+    "players": {
+      "max": 20,
+      "online": 1,
+      "sample": []
+    },
+    "description": {
+      "text": "Hello, world!"
+    },
+    "favicon": "",
+    "enforcesSecureChat": false
+  })json";
+
+  return status;
+}
