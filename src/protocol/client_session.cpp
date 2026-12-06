@@ -91,7 +91,7 @@ void ClientSession::handle_packet_data(int packet_id, ByteReader& reader) {
 
 void ClientSession::handshaking_handler(int packet_id, ByteReader& reader) {
   switch (packet_id) {
-  case 0x00:
+  case serverbound::Intention::ID:
     handle_intention(reader);
     break;
   }
@@ -99,10 +99,10 @@ void ClientSession::handshaking_handler(int packet_id, ByteReader& reader) {
 
 void ClientSession::status_handler(int packet_id, ByteReader& reader) {
   switch (packet_id) {
-  case 0x00:
+  case serverbound::StatusRequest::ID:
     handle_status_request();
     break;
-  case 0x01:
+  case serverbound::PingRequest::ID:
     handle_ping_request(reader);
     break;
   }
@@ -110,7 +110,7 @@ void ClientSession::status_handler(int packet_id, ByteReader& reader) {
 
 void ClientSession::login_handler(int packet_id, ByteReader& reader) {
   switch (packet_id) {
-  case 0x00:
+  case serverbound::LoginStart::ID:
     handle_login_start(reader);
     break;
   }
@@ -121,7 +121,7 @@ void ClientSession::play_handler(int packet_id, ByteReader& reader) {
 }
 
 void ClientSession::handle_intention(ByteReader& reader) {
-  Intention packet = Intention::read(reader);
+  serverbound::Intention packet = serverbound::Intention::read(reader);
   logger::debug("Protocol version: {} Server address: {} Port: {}", packet.protocol_version, packet.server_address, packet.server_port);
 
   switch (packet.intent) {
@@ -139,22 +139,22 @@ void ClientSession::handle_intention(ByteReader& reader) {
 void ClientSession::handle_status_request() {
   std::string status = callbacks.on_status_request();
 
-  StatusResponse response_packet = {.json_status = status};
+  clientbound::StatusResponse response_packet = {.json_status = status};
 
   send_packet(response_packet);
 }
 
 void ClientSession::handle_ping_request(ByteReader& reader) {
-  PingRequest packet = PingRequest::read(reader);
+  serverbound::PingRequest packet = serverbound::PingRequest::read(reader);
 
-  PingResponse response_packet = {.timestamp = packet.timestamp};
+  clientbound::PingResponse response_packet = {.timestamp = packet.timestamp};
 
   send_packet(response_packet);
   connection.close(true);
 }
 
 void ClientSession::handle_login_start(ByteReader& reader) {
-  LoginStart packet = LoginStart::read(reader);
+  serverbound::LoginStart packet = serverbound::LoginStart::read(reader);
 
   std::string uuid = username_to_uuid(packet.username);
 
@@ -162,7 +162,7 @@ void ClientSession::handle_login_start(ByteReader& reader) {
 
   state = State::Play;
 
-  LoginSuccess response_packet = {.uuid = uuid, .username = packet.username};
+  clientbound::LoginSuccess response_packet = {.uuid = uuid, .username = packet.username};
   send_packet(response_packet);
 
   callbacks.on_login(*this, packet.username, uuid);

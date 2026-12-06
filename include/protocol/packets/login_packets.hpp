@@ -5,20 +5,26 @@
 
 #include <string>
 
-struct LoginStart {
-  std::string username;
+namespace serverbound {
+  struct LoginStart {
+    static constexpr int ID = 0x00;
 
-  static LoginStart read(ByteReader& reader) { return {.username = reader.read_string(16)}; }
-};
+    std::string username;
 
-struct LoginSuccess {
-  static constexpr int ID = 0x02;
+    static LoginStart read(ByteReader& reader) { return {.username = reader.read_string(16)}; }
+  };
+}
 
-  std::string uuid;
-  std::string username;
+namespace clientbound {
+  struct LoginSuccess {
+    static constexpr int ID = 0x02;
 
-  void write(ByteWriter& writer) const {
-    writer.write_string(uuid);
-    writer.write_string(username);
-  }
-};
+    std::string uuid;
+    std::string username;
+
+    void write(ByteWriter& writer) const {
+      writer.write_string(uuid);
+      writer.write_string(username);
+    }
+  };
+}

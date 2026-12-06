@@ -5,28 +5,36 @@
 #include "protocol/byte_reader.hpp"
 #include "protocol/byte_writer.hpp"
 
-struct StatusRequest {
-  // Does not have any fields
-};
+namespace serverbound {
+  struct StatusRequest {
+    static constexpr int ID = 0x00;
 
-struct PingRequest {
-  int64_t timestamp;
+    // Does not have any fields
+  };
 
-  static PingRequest read(ByteReader& reader) { return {.timestamp = reader.read_long()}; }
-};
+  struct PingRequest {
+    static constexpr int ID = 0x01;
 
-struct StatusResponse {
-  static constexpr int ID = 0x00;
+    int64_t timestamp;
 
-  std::string_view json_status;
+    static PingRequest read(ByteReader& reader) { return {.timestamp = reader.read_long()}; }
+  };
+}
 
-  void write(ByteWriter& writer) const { writer.write_string(json_status); }
-};
+namespace clientbound {
+  struct StatusResponse {
+    static constexpr int ID = 0x00;
 
-struct PingResponse {
-  static constexpr int ID = 0x01;
+    std::string_view json_status;
 
-  int64_t timestamp;
+    void write(ByteWriter& writer) const { writer.write_string(json_status); }
+  };
 
-  void write(ByteWriter& writer) const { writer.write_long(timestamp); }
-};
+  struct PingResponse {
+    static constexpr int ID = 0x01;
+
+    int64_t timestamp;
+
+    void write(ByteWriter& writer) const { writer.write_long(timestamp); }
+  };
+}

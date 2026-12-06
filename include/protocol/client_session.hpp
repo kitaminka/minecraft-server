@@ -49,16 +49,20 @@ private:
 
   void handle_packet_data(int packet_id, ByteReader& reader);
 
+  // By state
   void handshaking_handler(int packet_id, ByteReader& reader);
   void status_handler(int packet_id, ByteReader& reader);
   void login_handler(int packet_id, ByteReader& reader);
   void play_handler(int packet_id, ByteReader& reader);
 
+  // state: Handshaking
   void handle_intention(ByteReader& reader);
 
+  // state: Status
   void handle_status_request();
   void handle_ping_request(ByteReader& reader);
 
+  // state: Login
   void handle_login_start(ByteReader& reader);
 
   std::string username_to_uuid(std::string_view username);

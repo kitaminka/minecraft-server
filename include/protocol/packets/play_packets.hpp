@@ -9,70 +9,74 @@ enum class Dimension { Nether = -1, Overworld = 0, End = 1 };
 
 enum class Difficulty { Peaceful, Easy, Normal, Hard };
 
-struct JoinGame {
-  static constexpr int ID = 0x23;
+namespace clientbound {
+  struct JoinGame {
+    static constexpr int ID = 0x23;
 
-  int32_t entity_id{0};
-  uint8_t gamemode{0};
-  Dimension dimension{Dimension::Overworld};
-  Difficulty difficulty{Difficulty::Peaceful};
-  uint8_t max_players{0};
-  std::string level_type{"default"};
-  bool reduced_debug_info{false};
+    int32_t entity_id{0};
+    uint8_t gamemode{0};
+    Dimension dimension{Dimension::Overworld};
+    Difficulty difficulty{Difficulty::Peaceful};
+    uint8_t max_players{0};
+    std::string level_type{"default"};
+    bool reduced_debug_info{false};
 
-  void write(ByteWriter& writer) const {
-    writer.write_int(entity_id);
-    writer.write_byte(gamemode);
-    writer.write_int(static_cast<int32_t>(dimension));
-    writer.write_byte(static_cast<uint8_t>(difficulty));
-    writer.write_byte(max_players);
-    writer.write_string(level_type);
-    writer.write_bool(reduced_debug_info);
-  }
-};
+    void write(ByteWriter& writer) const {
+      writer.write_int(entity_id);
+      writer.write_byte(gamemode);
+      writer.write_int(static_cast<int32_t>(dimension));
+      writer.write_byte(static_cast<uint8_t>(difficulty));
+      writer.write_byte(max_players);
+      writer.write_string(level_type);
+      writer.write_bool(reduced_debug_info);
+    }
+  };
 
-struct PlayerAbilities {
-  static constexpr int ID = 0x2c;
+  struct PlayerAbilities {
+    static constexpr int ID = 0x2c;
 
-  uint8_t flags{0};
-  float flying_speed{0.05f};
-  float view_modifier{0.1f};
+    uint8_t flags{0};
+    float flying_speed{0.05f};
+    float view_modifier{0.1f};
 
-  void write(ByteWriter& writer) const {
-    writer.write_byte(flags);
-    writer.write_float(flying_speed);
-    writer.write_float(view_modifier);
-  }
-};
+    void write(ByteWriter& writer) const {
+      writer.write_byte(flags);
+      writer.write_float(flying_speed);
+      writer.write_float(view_modifier);
+    }
+  };
 
-struct PlayerPositionAndLook {
-  static constexpr int ID = 0x2f;
+  struct PlayerPositionAndLook {
+    static constexpr int ID = 0x2f;
 
-  double x{0};
-  double y{0};
-  double z{0};
-  float yaw{0};
-  float pitch{0};
-  uint8_t flags{0};
-  int teleport_id;
+    double x{0};
+    double y{0};
+    double z{0};
+    float yaw{0};
+    float pitch{0};
+    uint8_t flags{0};
+    int teleport_id;
 
-  void write(ByteWriter& writer) const {
-    writer.write_double(x);
-    writer.write_double(y);
-    writer.write_double(z);
-    writer.write_float(yaw);
-    writer.write_float(pitch);
-    writer.write_byte(flags);
-    writer.write_varint(teleport_id);
-  }
-};
+    void write(ByteWriter& writer) const {
+      writer.write_double(x);
+      writer.write_double(y);
+      writer.write_double(z);
+      writer.write_float(yaw);
+      writer.write_float(pitch);
+      writer.write_byte(flags);
+      writer.write_varint(teleport_id);
+    }
+  };
 
-struct ClientKeepAlive {};
+  struct ServerKeepAlive {
+    static constexpr int ID = 0x1f;
 
-struct ServerKeepAlive {
-  static constexpr int ID = 0x1f;
+    int64_t keep_alive_id;
 
-  int64_t keep_alive_id;
+    void write(ByteWriter& writer) const { writer.write_long(keep_alive_id); }
+  };
+}
 
-  void write(ByteWriter& writer) const { writer.write_long(keep_alive_id); }
-};
+namespace serverbound {
+  struct ClientKeepAlive {};
+}
