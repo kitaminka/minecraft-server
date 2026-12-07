@@ -1,6 +1,7 @@
 #pragma once
 
 #include "protocol/byte_writer.hpp"
+#include "protocol/byte_reader.hpp"
 
 #include <cstdint>
 #include <string>
@@ -9,11 +10,21 @@ enum class Dimension { Nether = -1, Overworld = 0, End = 1 };
 
 enum class Difficulty { Peaceful, Easy, Normal, Hard };
 
+namespace serverbound {
+  struct KeepAlive {
+    static constexpr int ID = 0x0b;
+
+    int64_t keep_alive_id;
+
+    static KeepAlive read(ByteReader& reader) { return {.keep_alive_id = reader.read_long()}; }
+  };
+}
+
 namespace clientbound {
   struct JoinGame {
     static constexpr int ID = 0x23;
 
-    int32_t entity_id{0};
+    int32_t entity_id;
     uint8_t gamemode{0};
     Dimension dimension{Dimension::Overworld};
     Difficulty difficulty{Difficulty::Peaceful};
@@ -68,15 +79,11 @@ namespace clientbound {
     }
   };
 
-  struct ServerKeepAlive {
+  struct KeepAlive {
     static constexpr int ID = 0x1f;
 
     int64_t keep_alive_id;
 
     void write(ByteWriter& writer) const { writer.write_long(keep_alive_id); }
   };
-}
-
-namespace serverbound {
-  struct ClientKeepAlive {};
 }

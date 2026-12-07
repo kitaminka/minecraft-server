@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <format>
@@ -22,14 +23,22 @@ int ClientSession::on_data(std::span<const uint8_t> buffer) {
   int bytes_consumed = 0;
 
   while (reader.remaining() > 0) {
-    size_t packet_length = 0;
+    int32_t raw_length = 0;
     try {
-      packet_length = reader.read_varint();
+      raw_length = reader.read_varint();
     } catch (const std::exception& e) {
+      // Not an error usually
       logger::debug("Failed to read packet length: {}", e.what());
       break;
     }
 
+    if (raw_length <= 0) {
+      logger::error("Client sent invalid packet length: {}", raw_length);
+      connection.close();
+      break;
+    }
+
+    size_t packet_length = static_cast<size_t>(raw_length);
     if (reader.remaining() < packet_length) {
       logger::debug("Not full packet received");
       break;
@@ -190,6 +199,6 @@ std::string ClientSession::username_to_uuid(std::string_view username) {
                      hash[13], hash[14], hash[15]);
 }
 
-int ClientSession::get_fd() {
-  return connection.ufd.get_fd();
-}
+int ClientSession::get_fd() { return connection.ufd.get_fd(); }
+
+void ClientSession::close() { connection.close(); }

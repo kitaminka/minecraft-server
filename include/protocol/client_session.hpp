@@ -40,6 +40,8 @@ public:
     outgoing.insert(outgoing.end(), payload.begin(), payload.end());
     send_raw(outgoing);
   }
+
+  void close();
 private:
   State state{State::Handshaking};
 

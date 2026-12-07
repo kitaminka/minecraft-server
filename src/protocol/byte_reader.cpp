@@ -22,7 +22,7 @@ int32_t ByteReader::read_varint() {
   for (int i = 0; i < 5; i++) {
     uint8_t byte = read_byte();
 
-    value |= (byte & 0x7F) << (i * 7);
+    value |= static_cast<uint32_t>(byte & 0x7F) << (i * 7);
 
     if ((byte & 0x80) == 0) {
       logger::debug("Read VarInt: {}", value);
@@ -34,7 +34,7 @@ int32_t ByteReader::read_varint() {
 }
 
 std::string ByteReader::read_string(int max_length) {
-  uint32_t length = read_varint();
+  int length = read_varint();
 
   if (length < 0 || size_t(length) > remaining() || length > max_length) {
     throw std::runtime_error("Invalid string length");
