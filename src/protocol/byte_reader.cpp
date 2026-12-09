@@ -25,7 +25,6 @@ int32_t ByteReader::read_varint() {
     value |= static_cast<uint32_t>(byte & 0x7F) << (i * 7);
 
     if ((byte & 0x80) == 0) {
-      logger::debug("Read VarInt: {}", value);
       return value;
     }
   }
